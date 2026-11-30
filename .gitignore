@@ -1,0 +1,47 @@
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Windows
+desktop.ini
+
+# Local data files (upload after reviewing sharing permissions)
+data/
+
+# Additional Python files
+*.so
+*$py.class
+build/
+dist/
+*.egg-info/
+
+# Testing and cache
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
