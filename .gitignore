@@ -45,6 +45,19 @@ desktop.ini
 # Logs
 *.log
 
-# Local data files
-data/
+# Data: 필요한 파일만 공개
+data/*
+!data/df_final_search.csv
+!data/financial_indicator_evaluation_queries.csv
 
+# Vector store: 추후 배포 방식 결정 후 포함 여부 검토
+vector_store/
+
+# Development and test scripts
+add_search_keywords.py
+check_eval_candidates.py
+check_evaluation_ids.py
+compare_local_supabase.py
+evaluate_dense.py
+test_supabase_*.py
+upload_to_supabase.py
