@@ -1,4 +1,6 @@
-
 pandas==2.3.3
 sentence-transformers
 langchain-core
+supabase
+python-dotenv
+
