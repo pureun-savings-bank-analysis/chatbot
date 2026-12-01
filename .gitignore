@@ -47,7 +47,6 @@ desktop.ini
 
 # Data: 필요한 파일만 공개
 data/*
-!data/df_final_search.csv
 !data/financial_indicator_evaluation_queries.csv
 
 # Vector store: 추후 배포 방식 결정 후 포함 여부 검토
