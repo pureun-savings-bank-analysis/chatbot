@@ -78,7 +78,8 @@ ALIAS_UPDATES = {
 
 class BM25Retriever:
 
-    def __init__(self, data_path=DATA_PATH, alpha=ALPHA):
+    def __init__(self, data_path=DATA_PATH, alpha=ALPHA,
+             use_supabase=True):
         self.alpha = alpha
 
         # Kiwi 초기화 및 사용자 사전 등록
@@ -88,7 +89,7 @@ class BM25Retriever:
             self.kiwi.add_user_word(term, "NNG")
 
         # 데이터 불러오기 및 BM25 객체 생성
-        self.df = self.load_data(data_path)
+        self.df = self.load_data(data_path, use_supabase)
         self.build_index()
 
     # 3-1. 금융용어 띄어쓰기 정규화
@@ -120,11 +121,39 @@ class BM25Retriever:
             if t.tag.split("-")[0] in KEEP_TAGS
         ]
 
-    # 3-3. 데이터 불러오기 및 전처리
-    def load_data(self, data_path):
-        df = pd.read_csv(
-            data_path, encoding="utf-8-sig"
-        )
+        # 3-3. 데이터 불러오기 및 전처리
+    def load_data(self, data_path, use_supabase=True):
+
+        if use_supabase:
+            from src.supabase_search import supabase
+
+            rows = []
+            page_size = 500
+            start = 0
+
+            while True:
+                response = (
+                    supabase.table("financial_terms_bm25")
+                    .select("*")
+                    .order("doc_id")
+                    .range(start, start + page_size - 1)
+                    .execute()
+                )
+
+                batch = response.data
+
+                if not batch:
+                    break
+
+                rows.extend(batch)
+                start += len(batch)
+
+            df = pd.DataFrame(rows)
+
+        else:
+            df = pd.read_csv(
+                data_path, encoding="utf-8-sig"
+            )
 
         required_cols = set(SEARCH_COLS + RESULT_COLS)
         missing_cols = required_cols - set(df.columns)
@@ -139,6 +168,8 @@ class BM25Retriever:
 
         if df["doc_id"].duplicated().any():
             raise ValueError("중복 doc_id 존재")
+
+        df = df.sort_values("doc_id").reset_index(drop=True)
 
         df[SEARCH_COLS] = (
             df[SEARCH_COLS].fillna("").astype(str)
