@@ -2,5 +2,9 @@ ipykernel==7.4.0
 kiwipiepy==0.25.1
 kiwipiepy_model==0.25.0
 numpy==2.5.5
-pandas==3.1.1
+pandas==2.3.3
 rank-bm25==0.2.2
+sentence-transformers
+langchain-core
+supabase
+python-dotenv
