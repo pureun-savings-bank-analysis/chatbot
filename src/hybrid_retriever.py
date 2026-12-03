@@ -8,7 +8,7 @@ from src.supabase_search import search_supabase
 # 1. 기본 설정
 
 RRF_K = 60
-CANDIDATE_K = 5
+CANDIDATE_K = 10
 TOP_K = 5
 
 BM25_WEIGHT = 0.4

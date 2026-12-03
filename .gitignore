@@ -60,3 +60,17 @@ compare_local_supabase.py
 evaluate_dense.py
 test_supabase_*.py
 upload_to_supabase.py
+# Evaluation data and experiments
+data/
+notebooks/
+
+check_data.py
+create_test_queries.py
+evaluate_*.py
+test_*.py
+tune_rrf.py
+upload_bm25_tokens.py
+# Unused local vector search modules
+/src/document_loader.py
+/src/embedding.py
+/src/vector_search.py

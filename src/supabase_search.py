@@ -40,6 +40,7 @@ def get_model():
     return SentenceTransformer(MODEL_NAME)
 
 
+# Vector 검색
 def search_supabase(query, top_k=5):
 
     model = get_model()
@@ -60,6 +61,49 @@ def search_supabase(query, top_k=5):
     return response.data
 
 
+# Supabase BM25 토큰 조회
+def load_bm25_tokens():
+
+    rows = []
+
+    page_size = 500
+    start = 0
+
+    while True:
+
+        response = (
+            supabase
+            .table("financial_terms_bm25_tokens")
+            .select(
+                "doc_id, search_tokens, title_tokens, "
+                "fingerprint, tokenizer_version"
+            )
+            .order("doc_id")
+            .range(
+                start,
+                start + page_size - 1
+            )
+            .execute()
+        )
+
+        batch = response.data
+
+        if not batch:
+            break
+
+        rows.extend(batch)
+
+        start += len(batch)
+
+    print(
+        f"[Supabase BM25 토큰 로딩] "
+        f"{len(rows)}개"
+    )
+
+    return rows
+
+
+# 독립 실행 테스트
 if __name__ == "__main__":
 
     query = "BIS 자기자본비율이란 무엇인가?"

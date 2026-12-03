@@ -1,3 +1,4 @@
+
 import re
 
 
@@ -20,6 +21,7 @@ ABBREVIATION_MAP = {
 
 def expand_query(query):
 
+    expanded_query = query
     expanded_terms = []
 
     for abbreviation, term in ABBREVIATION_MAP.items():
@@ -30,12 +32,22 @@ def expand_query(query):
             rf"(?![A-Za-z0-9])"
         )
 
-        if re.search(pattern, query, re.IGNORECASE):
+        if re.search(pattern, expanded_query, re.IGNORECASE):
 
-            if term not in query:
+            # 약어 표기를 사전의 대문자 표기로 통일
+            expanded_query = re.sub(
+                pattern,
+                abbreviation,
+                expanded_query,
+                flags=re.IGNORECASE
+            )
+
+            if term not in expanded_terms:
                 expanded_terms.append(term)
 
-    return " ".join([query] + expanded_terms).strip()
+    return " ".join(
+        [expanded_query] + expanded_terms
+    ).strip()
 
 
 # 3. 독립 실행 테스트
@@ -44,7 +56,7 @@ if __name__ == "__main__":
 
     queries = [
         "NIM의 뜻이 뭐야?",
-        "RWA는 어떤 자산을 의미해?",
+        "nim이 뭐야?",
         "roa가 뭐야?",
         "BIS와 ROE의 차이는?",
         "연체율이 뭐야?"
