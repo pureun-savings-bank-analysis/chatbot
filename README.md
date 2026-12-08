@@ -1,190 +1,120 @@
+# company-analysis-dashboard
 
-# chatbot
+푸른저축은행 기업분석 대시보드 (Streamlit). 데이터는 Supabase 테이블 5개에서 읽습니다.
 
-푸른저축은행 대시보드 챗봇
+## 팀 합의 사항
 
-## 프로젝트 목표
+| 항목 | 결정 |
+| --- | --- |
+| Python | 3.12 고정 (`.python-version`) |
+| 패키지 · 가상환경 | `uv`, 버전 고정 파일 `uv.lock` (커밋 필수) |
+| Streamlit | 1.67.0 고정 |
+| 데이터 | Supabase, 연결은 `supabase-py` |
+| 차트 | Plotly |
+| 스타일 | 색 · 배경은 `.streamlit/config.toml`, 추가 CSS는 `core/ui.py` 한 곳에만. 페이지 파일에서 CSS 직접 작성 금지 |
+| 린터 + 포매터 | `ruff` (설정: `pyproject.toml`) |
+| 커밋 전 검사 | `pre-commit` + ruff |
 
-푸른저축은행의 공시 및 금융통계 데이터를 활용하여 기업을 분석하고, 금융용어에 대한 정보를 제공하는 Streamlit 기반 프로젝트입니다.
+## 처음 세팅하기
 
-## 주요 분석 내용
+1. **uv 설치** (한 번만)
+   - macOS · Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+   - Windows (PowerShell): `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
+2. **저장소 받기**: `git clone <저장소 주소>` 후 `cd company-analysis-dashboard`
+3. **환경 만들기**: `uv sync` — `.venv/`가 생기고 `uv.lock`에 적힌 버전 그대로 설치됩니다.
+4. **커밋 전 검사 켜기**: `uv run pre-commit install`
+5. **Supabase 접속 정보 넣기**
+   - `.streamlit/secrets.toml.example`을 같은 폴더에 `secrets.toml`로 복사
+     (Windows: `copy .streamlit\secrets.toml.example .streamlit\secrets.toml`)
+   - 팀에서 공유받은 `url`과 publishable(anon) `key`를 채움
+6. **실행 확인**: `uv run streamlit run app.py` → 통합 페이지가 뜨면 완료 (연결이 안 되면 "데이터베이스에 연결할 수 없습니다" 안내가 뜸)
+7. **VS Code**: 추천 확장(Python, Ruff) 설치 알림이 뜨면 설치하고, 인터프리터는 `.venv`를 선택
 
-- DART 공시 데이터 기반 기업 분석
-- FISIS 금융통계정보 기반 저축은행 분석
-- 주요 재무 및 건전성 지표 시각화
+## 자주 쓰는 명령
 
-## 금융용어 RAG 챗봇
+| 하는 일 | 명령 |
+| --- | --- |
+| 앱 실행 | `uv run streamlit run app.py` |
+| 테스트 | `uv run pytest` |
+| 린트 + 자동 수정 | `uv run ruff check --fix .` |
+| 포맷 | `uv run ruff format .` |
+| 전체 파일 사전 검사 | `uv run pre-commit run --all-files` |
+| 패키지 추가 | `uv add <패키지>` (개발용은 `uv add --dev <패키지>`) → `pyproject.toml` · `uv.lock` 함께 커밋 |
 
-- 금융용어 데이터 구축
-- 다국어 임베딩 모델 적용
-- 벡터 검색 및 BM25 키워드 검색
-- Hybrid Search
-- RAG 기반 금융용어 질의응답
+`pip install`은 쓰지 않습니다. 패키지는 반드시 `uv add`로 추가해야 팀원 모두 같은 버전을 씁니다.
 
-## 기술 스택
+## 페이지 구성
 
-- Python
-- Streamlit
-- Pandas
-- Plotly
-- LangChain
-- Sentence Transformers
-- Supabase (PostgreSQL, pgvector)
+| 메뉴 | 파일 | 내용 | 읽는 테이블 |
+| --- | --- | --- | --- |
+| 🏠 통합 | `views/overview.py` | 기업 소개 · KPI 5개 · 분석 결과 3영역(위기상황분석 · 원인 분석 · 전략) · 결론 | metrics · bis_contrib · stress_base |
+| 📈 재무 지표 | `views/financials.py` | 현황 이상 신호 4개 · 영역별 탭(수익성 · 유동성 · 자산건전성 · 자본적정성 · 영역 간 연결) | metrics |
+| ⚡ 위기상황분석 | `views/stress.py` | 시나리오별 BIS 경로 · 전략 적용 비교 · 전략별 최저 BIS · 기준 시점별 하락폭 | stress_base, stress_solution, stress_past |
+| 🔍 원인 분석 | `views/drivers.py` | BIS 기여도 분해 (누적 · 반기) · 타 저축은행 평균 비교 | bis_contrib |
+| 🎛️ 전략 시뮬레이터 | `views/simulator.py` | RWA 감축 · 배당 조정 · 목표 BIS 역산 | stress_base, stress_solution, metrics |
 
-## 실행 방법
+## 사이드바 · 금융용어 챗봇
 
-개발 진행에 따라 업데이트 예정입니다.
+- 사이드바는 위에서부터 은행 이름 · 메뉴 · 금융용어 챗봇 카드 순서다. Streamlit 기본 메뉴는 숨기고(`position="hidden"`) `ui.sidebar_nav()`가 `PAGES`대로 직접 그린다.
+- 챗봇은 **UI만 있고 아직 연결되지 않았다**. 연결할 때는 `core/chatbot.py`의 `answer()`만 바꾸고 `CONNECTED = True`로 바꾼다 ('준비 중' 표시가 사라짐). 답변은 `Answer(text, pages, related)` — 관련 화면(`pages`)은 '…에서 보기' 링크, `related`는 '이어서 물어보기' 버튼이 된다.
+- 화면별 추천 용어는 `core/data.py`의 `PAGE_TERMS` (키 = 페이지 제목).
 
+## 데이터 (Supabase)
 
----
+데이터 출처 · 판정 기준 · 산식은 별도 문서 「푸른저축은행 기업분석 대시보드 — 데이터 · 방법론」에 정리했다.
 
-## Hybrid RAG Retrieval
+| 테이블 | 행 수 | 내용 |
+| --- | --- | --- |
+| `metrics` | 572 | 재무 지표 분기 시계열 — 푸른저축은행 · 타 저축은행 평균(FISIS 78개) · 대출 구성 비중 포함 |
+| `bis_contrib` | 374 | BIS 기여도 분해 — 누적 · 반기 |
+| `stress_base` | 614 | 위기상황분석 2026.06 기준 — 시나리오 2개 × step 0~6 |
+| `stress_solution` | 394 | 솔루션 1 · 2 적용 위기상황분석 |
+| `stress_past` | 682 | 과거 기준 시점(2009.12 · 2021.12) 위기상황분석 — 같은 충격을 과거 재무 상태에 적용 |
 
-### 1. 검색 파이프라인
+- 조회는 `core/data.py`의 `fetch_table()` 하나로 한다 (1,000행씩 나눠 읽기 · 1시간 캐시). DB 값을 바꾼 뒤 바로 보려면 앱 오른쪽 위 메뉴 → Clear cache.
+- 기준값 · 프리셋(목표 BIS, 감축액, 배당)은 `core/model.py`가 DB 값에서 계산한다. DB에 없는 분석 가정(가정 순이익 등)만 `core/model.py` 맨 위 상수로 둔다.
+- `uv run pytest`의 `tests/test_model.py`가 산식으로 다시 계산한 위기상황분석 14개 경로를 DB 값과 대조한다.
 
-사용자 질문
-→ Query Expansion
-→ BM25 + Vector Search
-→ Weighted RRF
-→ Top-5 문서 반환
-→ LLM 답변 생성 (후속 구현)
+## 폴더 구조와 역할
 
-### 2. 데이터베이스
-
-- Supabase: BLUE_BANK
-- 전체 금융용어: 3,805개
-- Vector 검색 테이블: financial_terms
-- BM25 검색 테이블: financial_terms_bm25
-- 문서 결합 기준: doc_id
-
-### 3. 검색 방법
-
-#### BM25
-
-- Kiwi 형태소 분석
-- 금융용어 사용자 사전
-- 띄어쓰기 및 동의어 정규화
-- 용어명 및 별칭 추가 가중치
-- BM25Okapi (k1=1.5, b=0.75, epsilon=0.25)
-- Title 가중치: 0.25
-
-#### Vector Search
-
-- Embedding: intfloat/multilingual-e5-small
-- Vector DB: Supabase pgvector
-
-#### Weighted RRF
-
-- RRF_K: 60
-- BM25 Weight: 0.4
-- Vector Weight: 0.6
-- Candidate_K: 5 (각 검색 방식)
-- Top_K: 5
-
-#### Query Expansion
-
-- 규칙 기반 금융 약어 확장
-- 영어 약어와 한글 금융용어 매핑
-- 원본 질문 유지
-
-### 4. 실행 환경 설정
-
-```bash
-python -m pip install -r requirements.txt
+```
+app.py                 진입점 — 메뉴(st.navigation)에 페이지 등록
+core/
+  data.py              데이터 읽기 (Supabase 연결 · 조회)
+  model.py             계산기 및 재무지표 산식
+  ui.py                공통 화면 요소 · 사이드바 (공통 CSS도 여기에만)
+  summary.py           통합 페이지 재료 — 기업 소개 · KPI · 분석 결과 3영역 · 결론 문장
+  fin.py               재무 지표 페이지 재료 — 이상 신호 · 탭별 차트와 인사이트 문장
+  headline.py          페이지 질문(제목 아래 타원) · 하단 💡 결론 문장 · 통합 메인 문제 (숫자는 DB에서 계산)
+  chatbot.py           금융용어 챗봇 답변 — 연결 지점 (지금은 '준비 중' 답변)
+views/                 페이지 파일 (*.py)
+assets/logo.png        로고 (통합 페이지 기업 소개)
+tests/                 pytest 테스트
+.streamlit/
+  config.toml          테마 (색 · 배경)
+  secrets.toml.example Supabase 접속 정보 양식 (실제 secrets.toml 은 커밋 금지)
 ```
 
-프로젝트 최상위 폴더에 .env 파일을 생성한다.
+## 코드 작성 규칙
 
-```env
-SUPABASE_URL=프로젝트_URL
-SUPABASE_ANON_KEY=Publishable_Key
-```
+1. **페이지 파일(`views/*.py`)에는 계산식과 숫자를 직접 쓰지 않는다.** `core/`의 재료를 import 해서 화면에 배치만 한다.
+2. **산식은 `core/model.py`에만**, streamlit 코드 없이 순수 함수로 작성한다.
+3. **데이터 읽기는 `core/data.py`에만.** 페이지에서 supabase 클라이언트를 직접 쓰지 않는다. 조회 함수에는 `@st.cache_data(ttl=...)`를 붙인다.
+4. **CSS는 `core/ui.py` 한 곳에만.** 테마 색은 `.streamlit/config.toml`.
+5. **위젯 key는 페이지별 접두어를 붙인다** (예: `drv_`, `st_`, `sim_`). 여러 페이지가 공유하는 키는 아래 표에 등록한다.
 
-.env 파일은 GitHub에 업로드하지 않는다.
+| 공유 session_state 키 | 쓰는 곳 | 내용 |
+| --- | --- | --- |
+| `strategy` | 전략 시뮬레이터 → 위기상황분석 | 시뮬레이터에서 마지막으로 설정한 전략 (`Strategy.to_dict()`) |
+| `chat_open` · `chat_msgs` | 사이드바 금융용어 챗봇 (`core/ui.py`) | 챗봇 카드 펼침 여부 · 대화 내용 (페이지를 옮겨도 유지) |
+| `chat_chip` · `chat_q` | 사이드바 금융용어 챗봇 | 용어 버튼 · 입력창 위젯 값 (처리 후 비움) |
 
-기존 Supabase 프로젝트의 검색 테이블과
-match_financial_terms RPC 함수에 대한
-조회 및 실행 권한이 필요하다.
+## 보안 규칙
 
-### 5. LLM 연동 방법
+- 대시보드에는 Supabase **publishable(anon) 키만** 쓴다. secret(service_role) 키는 저장소 · `secrets.toml`에 절대 넣지 않는다.
+- `.streamlit/secrets.toml`은 `.gitignore`에 등록되어 있다. 접속 정보는 메신저 등 별도 채널로 공유한다.
 
-```python
-from src.retrieval import retrieve, build_context
+## Git 규칙
 
-query = "BIS 자기자본비율이 뭐야?"
-
-results = retrieve(query, top_k=5)
-context = build_context(results)
-
-print(context)
-```
-
-- retrieve(): 최종 검색 문서 반환
-- build_context(): LLM 전달용 텍스트 생성
-- 검색 객체는 캐싱하여 재사용
-- LLM API 호출 및 답변 생성은 후속 구현
-
-### 6. 주요 구현 파일
-
-| 파일 | 역할 |
-|---|---|
-| src/bm25_retriever.py | BM25 키워드 검색 |
-| src/supabase_search.py | Supabase 벡터 검색 |
-| src/query_expansion.py | 금융 약어 확장 |
-| src/hybrid_retriever.py | Weighted RRF 결합 |
-| src/retrieval.py | LLM 연동용 검색 인터페이스 |
-| evaluate_hybrid.py | 기존 질문 성능 평가 |
-| evaluate_independent.py | 추가 질문 성능 평가 |
-| tune_rrf.py | RRF 파라미터 비교 |
-
-### 7. 성능 평가
-
-#### 기존 평가 질문 22개 (질의 확장 적용 전)
-
-| Method | Hit@1 | Hit@5 | MRR@5 |
-|---|---:|---:|---:|
-| BM25 | 0.6818 | 0.9545 | 0.7780 |
-| Vector | 0.5909 | 1.0000 | 0.7667 |
-| 기본 RRF | 0.5909 | 0.9545 | 0.7652 |
-| Weighted RRF | 0.5909 | 1.0000 | 0.7803 |
-
-#### 추가 평가 질문 20개
-
-| Method | Hit@1 | Hit@5 | MRR@5 |
-|---|---:|---:|---:|
-| BM25 | 0.6000 | 0.7000 | 0.6417 |
-| Vector | 0.5000 | 0.6500 | 0.5625 |
-| Weighted RRF | 0.6000 | 0.6500 | 0.6167 |
-| Weighted RRF + QE | 0.6500 | 0.7000 | 0.6667 |
-
-### 8. 평가 및 검증 재현
-
-```bash
-python -m src.retrieval
-python evaluate_independent.py
-```
-
-현재 평가 코드는 최종 검색 파이프라인을 사용한다.
-실행 시 기존 평가 결과 CSV가 덮어써질 수 있으므로
-필요한 경우 실행 전에 백업한다.
-
-기존 CSV 비교 및 평가 질문 생성 코드를 실행하려면
-data/financial_final.csv 원본 파일이 별도로 필요하다.
-
-### 9. 한계 및 후속 개선 사항
-
-- 일상적인 표현의 금융용어 검색 성능 개선
-- LLM 기반 Query Rewriting 검토
-- RWA 등 일부 금융 약어 검색 실패 개선
-- 독립적인 미사용 평가 질문을 통한 추가 검증
-- 검색 결과의 관련성 및 LLM 답변 정확도 평가
-- 신규 데이터 추가 시 두 검색 테이블의 일관성 관리
-
-기존 22개 질문은 RRF 파라미터 선정에 사용했으며,
-추가 20개 질문은 오답 분석 및 질의 확장 개선에 사용했다.
-따라서 위 결과를 독립적인 최종 일반화 성능으로
-해석하지 않는다.
-
-또한 질의 확장은 Hybrid에만 적용했으므로
-검색 방식 자체의 성능 차이와 질의 확장의 효과를
-완전히 분리한 비교는 아니다.
+- `main` 직접 푸시 금지 → 기능별 브랜치 → PR → 1명 리뷰 후 병합
+- 커밋 메시지: `feat:` 기능, `fix:` 수정, `data:` 데이터, `docs:` 문서, `chore:` 설정

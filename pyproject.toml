@@ -1,0 +1,64 @@
+[project]
+name = "company-analysis-dashboard"
+version = "0.1.0"
+description = "푸른저축은행 기업분석 대시보드 (Streamlit)"
+readme = "README.md"
+requires-python = "==3.12.*"
+dependencies = [
+    "streamlit==1.67.0",
+    "plotly>=5.20",
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "supabase>=2.34.1",
+    "google-genai",
+    "python-dotenv",
+    "sentence-transformers",
+    "kiwipiepy",
+    "kiwipiepy-model",
+    "rank-bm25",
+]
+
+[dependency-groups]
+dev = [
+    "ruff==0.17.6",
+    "pre-commit>=4.0",
+    "pytest>=8.0",
+]
+
+[tool.uv]
+package = false   # 배포용 패키지가 아니라 앱 프로젝트
+
+# ---------------------------------------------------------------------------
+# ruff — 린터 + 포매터 (black · isort · flake8 대체)
+# ---------------------------------------------------------------------------
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # import 정렬
+    "B",        # bugbear (흔한 버그 패턴)
+    "UP",       # 최신 문법으로 업그레이드
+    "SIM",      # 단순화
+    "N",        # 이름 규칙
+]
+ignore = [
+    "E501",     # 줄 길이는 포매터가 처리
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["core"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+# ---------------------------------------------------------------------------
+# pytest
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
