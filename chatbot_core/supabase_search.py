@@ -33,8 +33,10 @@ try:
         or st.secrets.get("supabase", {}).get("key")
     )
 
-except Exception:
-    pass
+except Exception as e:
+    raise RuntimeError(
+        f"Streamlit Secrets 접근 실패: {type(e).__name__}"
+    ) from e
 
 MODEL_NAME = "intfloat/multilingual-e5-small"
 
