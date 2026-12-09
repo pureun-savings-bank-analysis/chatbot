@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 from functools import lru_cache
 
+import streamlit as st
 from dotenv import load_dotenv
 from sentence_transformers import SentenceTransformer
 from supabase import create_client
@@ -14,8 +15,26 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # 환경변수 불러오기
 load_dotenv(BASE_DIR / ".env")
 
+# 1. 로컬 .env 환경변수 먼저 읽기
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_KEY = os.getenv("SUPABASE_ANON_KEY")
+
+# 2. Streamlit Cloud Secrets 읽기
+try:
+    SUPABASE_URL = (
+        SUPABASE_URL
+        or st.secrets.get("SUPABASE_URL")
+        or st.secrets.get("supabase", {}).get("url")
+    )
+
+    SUPABASE_KEY = (
+        SUPABASE_KEY
+        or st.secrets.get("SUPABASE_ANON_KEY")
+        or st.secrets.get("supabase", {}).get("key")
+    )
+
+except Exception:
+    pass
 
 MODEL_NAME = "intfloat/multilingual-e5-small"
 
