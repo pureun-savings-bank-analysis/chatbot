@@ -1,6 +1,6 @@
-
 import os
 import re
+import streamlit as st
 from dotenv import load_dotenv
 from google import genai
 
@@ -14,15 +14,25 @@ load_dotenv()
 
 # Gemini API 초기화
 def get_gemini_client():
+    # 1. 로컬 .env 환경변수 확인
     api_key = os.getenv("GEMINI_API_KEY")
+
+    # 2. Streamlit Cloud Secrets 확인
+    if not api_key:
+        try:
+            api_key = (
+                st.secrets.get("GEMINI_API_KEY")
+                or st.secrets.get("supabase", {}).get("GEMINI_API_KEY")
+            )
+        except Exception:
+            pass
 
     if not api_key:
         raise ValueError(
-            "GEMINI_API_KEY가 .env 파일에 설정되어 있지 않습니다."
+            "GEMINI_API_KEY가 환경변수 또는 Streamlit Secrets에 설정되어 있지 않습니다."
         )
 
     return genai.Client(api_key=api_key)
-
 
 # Gemini 답변 생성
 def generate_answer(query, top_k=5):
