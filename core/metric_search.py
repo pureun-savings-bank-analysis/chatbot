@@ -59,7 +59,11 @@ def search_indicators(question: str) -> dict:
         category = item.get("category") or ""
         keywords = item.get("search_keywords") or []
 
-        candidates = [category, *keywords]
+        aliases = {
+    "가계자금 대출": ["가계대출", "가계자금대출"],
+}
+
+        candidates = [category, *keywords, *aliases.get(category, [])]
         best_score = 0
 
         for candidate in candidates:

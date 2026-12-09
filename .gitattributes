@@ -1,0 +1,6 @@
+# 윈도우 · 맥 혼용 시 줄바꿈 통일
+* text=auto eol=lf
+*.csv text eol=lf
+*.png binary
+*.xlsx binary
+*.pdf binary

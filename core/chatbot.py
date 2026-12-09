@@ -16,6 +16,8 @@ class Answer:
     chart_id: str | None = None
 
 # 수치 조회 의도가 있는 질문인지 판별
+
+# 수치 조회 의도가 있는 질문인지 판별
 def is_metric_question(question: str) -> bool:
     metric_patterns = [
         r"얼마",
@@ -32,6 +34,7 @@ def is_metric_question(question: str) -> bool:
         r"작년",
         r"지난해",
         r"\d+\s*년\s*전",
+        r"\d{4}\s*년",
         r"평균",
         r"비교",
         r"증가",
@@ -46,13 +49,13 @@ def is_metric_question(question: str) -> bool:
         r"타\s*저축은행",
         r"업계",
         r"저축은행\s*평균",
-
     ]
 
     return any(
         re.search(pattern, question)
         for pattern in metric_patterns
     )
+
 
 
 def format_value(value, unit: str) -> str:
@@ -80,10 +83,25 @@ def metric_answer(question: str) -> str | None:
     is_analysis = bool(
         re.search(r"왜|원인|이유|어째서", question)
     )
+        # 특정 연도 및 월 추출
+    year_match = re.search(r"(20\d{2})\s*년", question)
+    month_match = re.search(r"(20\d{2})\s*년\s*(\d{1,2})\s*월", question)
+
+    requested_year = (
+        int(year_match.group(1))
+        if year_match
+        else None
+    )
+
+    requested_month = (
+        int(month_match.group(2))
+        if month_match
+        else None
+    )
 
     is_previous_year = bool(
         re.search(
-            r"1\s*년\s*전|전년\s*동기|작년|지난해",
+            r"\d+\s*년\s*전|전년\s*동기|작년|지난해",
             question,
         )
     )
@@ -127,6 +145,108 @@ def metric_answer(question: str) -> str | None:
             )
 
         # 푸른저축은행 최신 데이터
+
+        # --------------------------------------------------
+        # 1-0. 특정 연도 및 월 조회 (metrics 우선, FISIS 보완)
+        # --------------------------------------------------
+        if requested_year is not None:
+            # 월을 지정하지 않으면 분기별 데이터 조회
+            months = (
+                [requested_month]
+                if requested_month is not None
+                else [3, 6, 9, 12]
+            )
+
+            periods = [
+                f"{requested_year}.{month:02d}"
+                for month in months
+            ]
+
+            # metrics에서 먼저 조회
+            year_results = []
+
+            # FISIS는 metrics에 데이터가 없는 기간에만 사용
+            fisis_search = None
+
+            for period in periods:
+                result = get_table_value(
+                    "푸른저축은행",
+                    period,
+                )
+
+                if result.get("status") == "success":
+                    year_results.append({
+                        "period": period,
+                        "value": result.get("value"),
+                        "unit": result.get("unit", ""),
+                        "source": result.get("source", "metrics"),
+                        "method": result.get("calculation_method", ""),
+                        "origin": "metrics",
+                    })
+                    continue
+
+                # metrics에 해당 기간 데이터가 없으면 FISIS 조회
+                if fisis_search is None:
+                    fisis_search = search_indicators(question)
+
+                if fisis_search.get("status") == "matched":
+                    indicator = fisis_search["indicator"]
+
+                    fisis_result = get_indicator_value(
+                        indicator,
+                        period=period,
+                    )
+
+                    if fisis_result.get("status") == "success":
+                        year_results.append({
+                            "period": period,
+                            "value": fisis_result.get("value"),
+                            "unit": fisis_result.get("unit", ""),
+                            "source": fisis_result.get("source", "FISIS"),
+                            "method": fisis_result.get("calculation_method", ""),
+                            "origin": "FISIS",
+                        })
+
+            if not year_results:
+                return (
+                    f"**{metric}**의 {requested_year}년 데이터가 "
+                    "metrics와 FISIS 모두에서 확인되지 않았습니다."
+                )
+
+            lines = [
+                f"**{metric} {requested_year}년 조회 결과**",
+                "",
+                "| 기준 기간 | 조회값 | 데이터 출처 | 산출 방식 |",
+                "|---|---:|---|---|",
+            ]
+
+            for row in year_results:
+                lines.append(
+                    f"| {row['period']} | "
+                    f"{format_value(row['value'], row['unit'])} | "
+                    f"{row['origin']} | "
+                    f"{row.get('method') or '미제공'} |"
+                )
+
+            missing_periods = [
+                period
+                for period in periods
+                if period not in [row["period"] for row in year_results]
+            ]
+
+            if missing_periods:
+                lines.extend([
+                    "",
+                    f"- 데이터 미확인 기간: {', '.join(missing_periods)}",
+                ])
+
+            lines.extend([
+                "",
+                "- 데이터 출처 및 산출 방식은 조회된 원천 데이터를 기준으로 표시했습니다.",
+            ])
+
+            return "\n".join(lines)
+
         latest = get_table_value("푸른저축은행")
 
         if latest.get("status") != "success":
@@ -145,7 +265,14 @@ def metric_answer(question: str) -> str | None:
                 latest["period"].split("."),
             )
 
-            previous_period = f"{year - 1}.{month:02d}"
+            years_ago_match = re.search(r"(\d+)\s*년\s*전", question)
+            years_ago = (
+                int(years_ago_match.group(1))
+                if years_ago_match
+                else 1
+            )
+
+            previous_period = f"{year - years_ago}.{month:02d}"
 
             previous = get_table_value(
                 "푸른저축은행",
@@ -159,7 +286,7 @@ def metric_answer(question: str) -> str | None:
                 )
 
             return (
-                f"**{metric}의 전년 동기 조회 결과**\n\n"
+                f"**{metric}의 {years_ago}년 전 동기 조회 결과**\n\n"
                 f"- 기준 기간: {previous['period']}\n"
                 f"- 조회값: **{format_value(previous['value'], previous['unit'])}**\n"
                 f"- 데이터 출처: {previous['source']}\n"
@@ -353,6 +480,57 @@ def metric_answer(question: str) -> str | None:
         return "\n".join(lines)
 
     indicator = search_result["indicator"]
+
+    # --------------------------------------------------
+    # 2-0. metrics에 지표가 없을 때 FISIS 연도별 조회
+    # --------------------------------------------------
+    if requested_year is not None:
+        months = (
+            [requested_month]
+            if requested_month is not None
+            else [3, 6, 9, 12]
+        )
+
+        periods = [
+            f"{requested_year}.{month:02d}"
+            for month in months
+        ]
+
+        lines = [
+            f"**{indicator.get('category', metric_search.get('metric', 'FISIS 지표'))} "
+            f"{requested_year}년 조회 결과**",
+            "",
+            "| 기준 기간 | 조회값 | 데이터 출처 | 산출 방식 |",
+            "|---|---:|---|---|",
+        ]
+
+        found_count = 0
+
+        for period in periods:
+            result = get_indicator_value(
+                indicator,
+                period=period,
+            )
+
+            if result.get("status") != "success":
+                continue
+
+            found_count += 1
+
+            lines.append(
+                f"| {result['period']} | "
+                f"{format_value(result['value'], result['unit'])} | "
+                f"FISIS | "
+                f"{result.get('calculation_method') or '미제공'} |"
+            )
+
+        if found_count == 0:
+            return (
+                f"FISIS에서도 해당 지표의 {requested_year}년 "
+                "데이터를 찾지 못했습니다."
+            )
+
+        return "\n".join(lines)
 
     # --------------------------------------------------
     # 2-1. FISIS 전년 동기 단순 조회
