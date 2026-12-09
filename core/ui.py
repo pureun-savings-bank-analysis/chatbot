@@ -349,7 +349,7 @@ def sidebar_chatbot(page: str, pages: dict[str, list]) -> None:
 
         badge = "" if chatbot.CONNECTED else '<span class="chat-badge">준비 중</span>'
         head.markdown(
-            f'<div class="chat-head">{CHAT_ICON}<span>금융용어 챗봇</span>{badge}</div>',
+            f'<div class="chat-head">{CHAT_ICON}<span>푸른저축은행 챗봇 푸르미</span>{badge}</div>',
             unsafe_allow_html=True,
         )
 
@@ -389,7 +389,7 @@ def sidebar_chatbot(page: str, pages: dict[str, list]) -> None:
             with st.container(height=380, border=False):
                 if not msgs:
                     st.markdown(
-                        '<div class="chat-desc">모르는 용어를 입력하거나 아래에서 골라 보십시오.</div>',
+                        '<div class="chat-desc">모르는 용어를 입력하거나 지표를 조회하세요.</div>',
                         unsafe_allow_html=True,
                     )
 
@@ -407,7 +407,7 @@ def sidebar_chatbot(page: str, pages: dict[str, list]) -> None:
 
         else:
             st.markdown(
-                '<div class="chat-desc">대시보드를 보다가 모르는 용어가 있으면 바로 물어보십시오.</div>',
+                '<div class="chat-desc">모르는 용어를 입력하거나 지표를 조회하세요.</div>',
                 unsafe_allow_html=True,
             )
             options, label = terms, "이 화면의 용어"

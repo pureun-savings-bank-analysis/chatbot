@@ -55,7 +55,10 @@ def get_indicator_value(
     )
 
     for column, value in filters.items():
-        query = query.eq(column, value)
+        if column == "category":
+            query = query.ilike(column, f"%{value.strip()}")
+        else:
+            query = query.eq(column, value)
 
     if period:
         query = query.eq("period", period)
