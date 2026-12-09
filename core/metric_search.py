@@ -75,8 +75,24 @@ def search_indicators(question: str) -> dict:
         )
     )
 
-    # 사용자가 유동성 항목을 명시했는지 확인
+    # 유동성 항목을 명시했는지 확인
     wants_liquidity = "유동성" in query
+
+    # 일반 자기자본 검색 의도
+    equity_keywords = [
+        "자기자본",
+        "자본총계",
+        "순자산",
+        "총자본",
+    ]
+
+    wants_general_equity = (
+        any(keyword in query for keyword in equity_keywords)
+        and "bis" not in query
+    )
+
+    # BIS 관련 질문인지 확인
+    wants_bis = "bis" in query
 
     for item in catalog:
         category = item.get("category") or ""
@@ -158,6 +174,48 @@ def search_indicators(question: str) -> dict:
                 or "백만원" in unit_raw
             ):
                 best_score += 500
+
+        # 일반 자기자본 검색 시 자본총계 우선
+        if wants_general_equity:
+
+            # 자본총계 항목만 우선 대상으로 설정
+            if normalized_category == "자본총계":
+                best_score += 1000
+
+                # 일반 재무상태표의 자본총계 우선
+                if "요약재무상태표부채및자본" in normalized_table:
+                    best_score += 700
+
+                # 기본은 금액 조회
+                if not wants_ratio:
+                    if (
+                        "금액" in value_type
+                        and "백만원" in unit
+                    ):
+                        best_score += 500
+                    else:
+                        best_score -= 300
+
+            # 부채 및 자본총계는 자기자본과 다른 지표
+            elif normalized_category == "부채및자본총계":
+                best_score -= 1000
+
+            # 유동성·자산건전성 등 별도 영역의 자기자본은 후순위
+            elif (
+                "유동성" in normalized_table
+                or "자산건전성" in normalized_table
+                or "bis" in normalized_table
+            ):
+                best_score -= 500
+
+        # BIS를 명시한 경우 BIS 관련 지표 우선
+        if wants_bis:
+            if (
+                "bis" in normalized_table
+                or "bis" in normalized_category
+                or "bis" in normalize_text(" ".join(keywords))
+            ):
+                best_score += 700
 
         # 유형자산 검색 시 재무상태표 자산 항목 우선
         if "유형자산" in query:
