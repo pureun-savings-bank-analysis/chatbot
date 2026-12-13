@@ -1,0 +1,23 @@
+# 색 · 배경 등 테마는 이 파일에서만 작성
+
+[theme]
+base = "light"
+primaryColor = "#2563EB"
+backgroundColor = "#F6F8FB"
+secondaryBackgroundColor = "#EEF2F7"
+textColor = "#0F172A"
+borderColor = "#E2E8F0"
+baseRadius = "medium"
+
+[theme.sidebar]
+backgroundColor = "#0F2744"
+secondaryBackgroundColor = "#173A63"
+textColor = "#E2E8F0"
+borderColor = "#1E3A5F"
+
+[client]
+toolbarMode = "minimal"
+
+[server]
+headless = true
+runOnSave = true   # 저장하면 브라우저 자동 새로고침

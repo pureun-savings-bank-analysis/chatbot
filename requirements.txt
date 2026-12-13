@@ -1,6 +1,10 @@
-pandas==2.3.3
-sentence-transformers
-langchain-core
-supabase
+﻿streamlit
+google-genai
 python-dotenv
-
+supabase
+sentence-transformers
+numpy
+pandas
+kiwipiepy
+kiwipiepy_model
+rank-bm25
