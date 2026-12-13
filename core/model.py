@@ -114,9 +114,9 @@ def presets() -> dict[str, Strategy]:
     out["단기 집중위험 조정"] = Strategy("단기 집중위험 조정", g2, cut4=cut_short,
                                     desc="2026 상반기 부동산담보대출 증가분 관리")  # fmt: skip
     out["중기 위험자산 정상화"] = Strategy("중기 위험자산 정상화", g2, cut4=cut_short, cut6=cut_mid - cut_short,
-                                     years=SOL2_YEARS, desc="부동산담보대출 · 기타 유가증권 위험 관리 + 3년간 기존 배당 유지")  # fmt: skip
+                                     desc="부동산담보대출 · 기타 유가증권 위험 관리 + 3년간 기존 배당 유지")  # fmt: skip
     out["중기 자본확충 병행"] = Strategy("중기 자본확충 병행", g2, cut4=cut_short, cut6=cut_mid - cut_short,
-                                   dividend=data.solution_value("장기", "dividend", sc), years=SOL2_YEARS,
+                                   dividend=data.solution_value("장기", "dividend", sc),
                                    desc="중기 위험자산 관리 + 3년간 배당 50% 축소")  # fmt: skip
     return out
 

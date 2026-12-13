@@ -281,7 +281,7 @@ with right, st.container(border=True, height="stretch", key="sim_result_box"):
     )
     a, b = st.columns(2, gap="small")
     a.metric(
-        "목표 BIS 비율 (평상시)",
+        "목표 BIS 비율",
         f"{res['bis']:.2f}%",
         f"{res['bis'] - base_n['bis']:+.2f}%p vs 현재",
         border=True,
@@ -314,7 +314,7 @@ with right, st.container(border=True, height="stretch", key="sim_result_box"):
     )
 
     st.markdown('<div style="margin-top: 12px;"></div>', unsafe_allow_html=True)
-    st.page_link("views/stress.py", label="이 전략을 위기 상황에 적용해보기 →", icon="⚡")
+    st.page_link("views/stress.py", label="이 전략 프리셋을 위기 상황에 적용해보기 →", icon="⚡")
 
 # ---- 결론 (지금 설정한 전략에 맞춰 자동 작성 — 페이지 질문에 대한 답) ----
 ui.conclusion(headline.simulator(strategy, res, base_n))
